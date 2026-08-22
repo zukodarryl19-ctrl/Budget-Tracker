@@ -1,13 +1,10 @@
 import { formatMoney } from '../utils/format';
-
-// Colors cycle through a small palette by index so any category name
-// (not just Needs/Wants/Savings) still gets a consistent look.
-const PALETTE = ['category--clay', 'category--gold', 'category--sage', 'category--slate'];
+import { CATEGORY_PALETTE } from '../utils/palette';
 
 export default function CategoryCard({ category, spent, remaining, colorIndex }) {
   const percentSpent = category.allocated > 0 ? Math.min(100, (spent / category.allocated) * 100) : 0;
   const isOver = remaining < 0;
-  const colorClass = PALETTE[colorIndex % PALETTE.length];
+  const colorClass = `category--${CATEGORY_PALETTE[colorIndex % CATEGORY_PALETTE.length]}`;
 
   return (
     <article className={`category-card ${colorClass}`}>

@@ -1,3 +1,5 @@
+import { CATEGORY_PALETTE } from '../utils/palette';
+
 export default function BudgetSetup({
   budget,
   onTotalChange,
@@ -10,18 +12,27 @@ export default function BudgetSetup({
       <label className="field-label" htmlFor="total-budget">
         Total monthly budget
       </label>
-      <input
-        id="total-budget"
-        className="input"
-        type="number"
-        min="0"
-        value={budget.total}
-        onChange={(e) => onTotalChange(e.target.value)}
-      />
+      <div className="setup-panel__total-input">
+        <span className="setup-panel__currency">$</span>
+        <input
+          id="total-budget"
+          className="input input--total"
+          type="number"
+          min="0"
+          value={budget.total}
+          onChange={(e) => onTotalChange(e.target.value)}
+        />
+      </div>
 
+      <span className="field-label setup-panel__categories-label">Categories</span>
       <div className="setup-panel__categories">
-        {budget.categories.map((category) => (
+        {budget.categories.map((category, index) => (
           <div className="setup-row" key={category.id}>
+            <span
+              className="setup-row__dot"
+              style={{ background: `var(--color-${CATEGORY_PALETTE[index % CATEGORY_PALETTE.length]})` }}
+              aria-hidden="true"
+            />
             <input
               className="input"
               value={category.name}
@@ -39,7 +50,7 @@ export default function BudgetSetup({
               aria-label="Allocated amount"
             />
             <button
-              className="icon-btn"
+              className="icon-btn icon-btn--remove"
               onClick={() => onRemoveCategory(category.id)}
               aria-label={`Remove ${category.name}`}
             >
@@ -49,7 +60,7 @@ export default function BudgetSetup({
         ))}
       </div>
 
-      <button className="btn btn--secondary" onClick={onAddCategory}>
+      <button className="btn btn--dashed" onClick={onAddCategory}>
         + Add category
       </button>
     </section>
