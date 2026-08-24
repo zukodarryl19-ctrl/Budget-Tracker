@@ -1,9 +1,7 @@
 import { formatMoney } from '../utils/format';
 import BudgetRing from './BudgetRing';
 
-export default function BudgetHeader({ budget, totalSpent, totalAllocated, onEditClick, isEditing }) {
-  const misallocated = totalAllocated !== budget.total;
-
+export default function BudgetHeader({ budget, totalSpent, onEditClick, isEditing }) {
   return (
     <header className="budget-header">
       <div className="budget-header__row">
@@ -24,15 +22,7 @@ export default function BudgetHeader({ budget, totalSpent, totalAllocated, onEdi
         </button>
       </div>
 
-      <p className="budget-header__summary">
-        {formatMoney(totalSpent)} spent this month
-        {misallocated && (
-          <span className="budget-header__warning">
-            {' '}
-            &middot; categories add up to {formatMoney(totalAllocated)}
-          </span>
-        )}
-      </p>
+      <p className="budget-header__summary">{formatMoney(totalSpent)} spent this month</p>
     </header>
   );
 }

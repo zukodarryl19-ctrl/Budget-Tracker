@@ -58,6 +58,12 @@ export function useBudget() {
     setTransactions((prev) => prev.filter((t) => t.id !== transactionId));
   }
 
+  function updateExpense(transactionId, changes) {
+    setTransactions((prev) =>
+      prev.map((t) => (t.id === transactionId ? { ...t, ...changes } : t))
+    );
+  }
+
   function setBudgetTotal(total) {
     setBudget((prev) => ({ ...prev, total: Number(total) || 0 }));
   }
@@ -93,6 +99,7 @@ export function useBudget() {
     remainingInCategory,
     addExpense,
     deleteExpense,
+    updateExpense,
     setBudgetTotal,
     updateCategory,
     addCategory,

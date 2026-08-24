@@ -13,11 +13,11 @@ export default function App() {
     budget,
     transactions,
     totalSpent,
-    totalAllocated,
     spentInCategory,
     remainingInCategory,
     addExpense,
     deleteExpense,
+    updateExpense,
     setBudgetTotal,
     updateCategory,
     addCategory,
@@ -29,7 +29,6 @@ export default function App() {
       <BudgetHeader
         budget={budget}
         totalSpent={totalSpent}
-        totalAllocated={totalAllocated}
         isEditing={isEditing}
         onEditClick={() => setIsEditing((prev) => !prev)}
       />
@@ -37,6 +36,7 @@ export default function App() {
       {isEditing && (
         <BudgetSetup
           budget={budget}
+          transactions={transactions}
           onTotalChange={setBudgetTotal}
           onCategoryChange={updateCategory}
           onAddCategory={addCategory}
@@ -56,6 +56,7 @@ export default function App() {
         transactions={transactions}
         categories={budget.categories}
         onDelete={deleteExpense}
+        onUpdate={updateExpense}
       />
     </main>
   );

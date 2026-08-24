@@ -1,28 +1,40 @@
+import { formatMoney } from '../utils/format';
 import { CATEGORY_PALETTE } from '../utils/palette';
 
 export default function BudgetSetup({
   budget,
+  transactions,
   onTotalChange,
   onCategoryChange,
   onAddCategory,
   onRemoveCategory,
 }) {
+  function handleRemove(category) {
+    const related = transactions.filter((t) => t.categoryId === category.id);
+    if (related.length > 0) {
+      const total = related.reduce((sum, t) => sum + t.amount, 0);
+      const plural = related.length === 1 ? '' : 's';
+      const confirmed = window.confirm(
+        `${category.name} has ${related.length} expense${plural} totaling ${formatMoney(total)} — delete them too?`
+      );
+      if (!confirmed) return;
+    }
+    onRemoveCategory(category.id);
+  }
+
   return (
     <section className="setup-panel">
       <label className="field-label" htmlFor="total-budget">
         Total monthly budget
       </label>
-      <div className="setup-panel__total-input">
-        <span className="setup-panel__currency">$</span>
-        <input
-          id="total-budget"
-          className="input input--total"
-          type="number"
-          min="0"
-          value={budget.total}
-          onChange={(e) => onTotalChange(e.target.value)}
-        />
-      </div>
+      <input
+        id="total-budget"
+        className="input input--total"
+        type="number"
+        min="0"
+        value={budget.total}
+        onChange={(e) => onTotalChange(e.target.value)}
+      />
 
       <span className="field-label setup-panel__categories-label">Categories</span>
       <div className="setup-panel__categories">
@@ -51,7 +63,7 @@ export default function BudgetSetup({
             />
             <button
               className="icon-btn icon-btn--remove"
-              onClick={() => onRemoveCategory(category.id)}
+              onClick={() => handleRemove(category)}
               aria-label={`Remove ${category.name}`}
             >
               &times;

@@ -1,15 +1,21 @@
 import { formatMoney } from '../utils/format';
 import { CATEGORY_PALETTE } from '../utils/palette';
 
+const NEAR_LIMIT_THRESHOLD = 90;
+
 export default function CategoryCard({ category, spent, remaining, colorIndex }) {
   const percentSpent = category.allocated > 0 ? Math.min(100, (spent / category.allocated) * 100) : 0;
   const isOver = remaining < 0;
+  const isNearLimit = !isOver && percentSpent >= NEAR_LIMIT_THRESHOLD;
   const colorClass = `category--${CATEGORY_PALETTE[colorIndex % CATEGORY_PALETTE.length]}`;
 
   return (
-    <article className={`category-card ${colorClass}`}>
+    <article className={`category-card ${colorClass} ${isOver ? 'category-card--over' : ''}`}>
       <div className="category-card__row">
-        <span className="category-card__name">{category.name}</span>
+        <span className="category-card__name">
+          {category.name}
+          {isNearLimit && <span className="category-card__badge">Almost at limit</span>}
+        </span>
         <span className="category-card__amounts">
           {formatMoney(spent)} / {formatMoney(category.allocated)}
         </span>
@@ -21,7 +27,7 @@ export default function CategoryCard({ category, spent, remaining, colorIndex })
 
       <div className={`category-card__remaining ${isOver ? 'is-over' : ''}`}>
         {isOver
-          ? `${formatMoney(Math.abs(remaining))} over budget`
+          ? `${formatMoney(remaining)} — over budget`
           : `${formatMoney(remaining)} remaining`}
       </div>
     </article>
