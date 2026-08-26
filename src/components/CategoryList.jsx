@@ -1,6 +1,12 @@
 import CategoryCard from './CategoryCard';
 
-export default function CategoryList({ categories, spentInCategory, remainingInCategory }) {
+export default function CategoryList({
+  categories,
+  spentInCategory,
+  remainingInCategory,
+  activeCategoryId,
+  onSelectCategory,
+}) {
   return (
     <section className="category-list">
       {categories.map((category, index) => (
@@ -10,6 +16,8 @@ export default function CategoryList({ categories, spentInCategory, remainingInC
           spent={spentInCategory(category.id)}
           remaining={remainingInCategory(category)}
           colorIndex={index}
+          isActive={category.id === activeCategoryId}
+          onSelect={onSelectCategory}
         />
       ))}
     </section>

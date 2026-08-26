@@ -1,12 +1,56 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatMoney } from '../utils/format';
+import { fuzzyMatch } from '../utils/fuzzySearch';
 
-export default function TransactionHistory({ transactions, categories, onDelete, onUpdate }) {
+const PAGE_SIZE = 6;
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'amount-desc', label: 'Amount: high to low' },
+  { value: 'amount-asc', label: 'Amount: low to high' },
+];
+
+function sortTransactions(transactions, sortBy) {
+  const sorted = [...transactions];
+  switch (sortBy) {
+    case 'oldest':
+      return sorted.sort((a, b) => a.date.localeCompare(b.date));
+    case 'amount-desc':
+      return sorted.sort((a, b) => b.amount - a.amount);
+    case 'amount-asc':
+      return sorted.sort((a, b) => a.amount - b.amount);
+    default:
+      return sorted.sort((a, b) => b.date.localeCompare(a.date));
+  }
+}
+
+export default function TransactionHistory({
+  transactions,
+  categories,
+  onDelete,
+  onUpdate,
+  categoryFilter,
+  onCategoryFilterChange,
+}) {
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState({ description: '', amount: '', categoryId: '' });
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const categoryName = (categoryId) =>
     categories.find((c) => c.id === categoryId)?.name ?? 'Unknown';
+
+  const filtered = transactions
+    .filter((t) => !categoryFilter || t.categoryId === categoryFilter)
+    .filter((t) => fuzzyMatch(search, t.description));
+  const visible = sortTransactions(filtered, sortBy);
+  const paged = visible.slice(0, visibleCount);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [search, sortBy, categoryFilter]);
 
   function startEdit(t) {
     setEditingId(t.id);
@@ -32,11 +76,55 @@ export default function TransactionHistory({ transactions, categories, onDelete,
     <section className="history">
       <span className="eyebrow">Recent spending</span>
 
-      {transactions.length === 0 ? (
-        <p className="history__empty">No expenses logged yet.</p>
+      <input
+        className="input history__search"
+        type="search"
+        placeholder="Search descriptions…"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        aria-label="Search expenses"
+      />
+
+      <div className="history__filters">
+        <button
+          className={`history__filter-chip ${!categoryFilter ? 'is-active' : ''}`}
+          onClick={() => onCategoryFilterChange(null)}
+        >
+          All
+        </button>
+        {categories.map((c) => (
+          <button
+            key={c.id}
+            className={`history__filter-chip ${categoryFilter === c.id ? 'is-active' : ''}`}
+            onClick={() => onCategoryFilterChange(c.id)}
+          >
+            {c.name}
+          </button>
+        ))}
+
+        <select
+          className="input history__sort"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          aria-label="Sort expenses"
+        >
+          {SORT_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {visible.length === 0 ? (
+        <p className="history__empty">
+          {transactions.length === 0
+            ? 'No expenses logged yet.'
+            : 'No expenses match your search.'}
+        </p>
       ) : (
         <ul className="history__list">
-          {transactions.map((t) =>
+          {paged.map((t) =>
             editingId === t.id ? (
               <li className="history__row history__row--editing" key={t.id}>
                 <input
@@ -104,6 +192,15 @@ export default function TransactionHistory({ transactions, categories, onDelete,
             )
           )}
         </ul>
+      )}
+
+      {visibleCount < visible.length && (
+        <button
+          className="btn btn--secondary history__show-more"
+          onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+        >
+          Show more ({visible.length - visibleCount} left)
+        </button>
       )}
     </section>
   );

@@ -1,10 +1,8 @@
 # Budget Tracker — Plan
 
-A proposed roadmap, building on the README's existing "Planned next" list and
-the recent header/ring redesign. Nothing here is implemented yet — this is
-for you to review before any of it gets built. Phases 1 and 2 are written in
-full detail since they're up first; later phases are lighter until we agree
-on Phase 1/2.
+A phased roadmap for the app. Phases 1 and 2 are done and merged; Phase 3 is
+fully designed but not yet built; Phases 4 and 5 are lighter sketches for
+later.
 
 ## Recently shipped (context, not part of the plan)
 
@@ -90,42 +88,40 @@ the moment they go negative, not just "Needs."
 
 ---
 
-## Phase 2 — Find things in history
+## Phase 2 — Find things in history ✅ done
 
 Once you've logged expenses for a few weeks, "Recent spending" becomes a
-long, unsorted list with no way to find anything in it. These three additions
-fix that. Like Phase 1, they're all changes to what's *shown*, not to how
-data is stored — lower risk, easier to build.
+long, unsorted list with no way to find anything in it. These additions fix
+that — all changes to what's *shown*, not to how data is stored.
 
-### 1. Search by description
+### 1. Search by description ✅
 
-**The problem today:** if you want to know "how much have I spent on
-coffee this month," you have to scroll and read every row yourself.
+Built as a typo-tolerant ("fuzzy") search rather than a plain substring
+match, per your request: typing "cofee" (missing a letter) still finds
+"Coffee run." It works by checking, word by word, whether a word in the
+query is either a direct substring of a word in the description, or at
+least 80% similar to it (measured by edit distance — how many single-letter
+changes it'd take to turn one word into the other). Lives in
+`utils/fuzzySearch.js`, kept dependency-free. The search box sits directly
+above "Recent spending," since that's the list it filters.
 
-**What it would look like:** a small search box above the list. Typing
-"coffee" instantly narrows the list to only expenses whose description
-contains that word (not case-sensitive).
+### 2. Filter by category ✅
 
-### 2. Filter by category
+Built as a click on the category card itself rather than a separate
+dropdown: click "Wants" and the page scrolls straight to "Recent spending"
+already filtered to just Wants expenses, with a small removable pill
+("Wants ×") showing the active filter. Click the same category again (or
+the pill) to clear it.
 
-**The problem today:** the category cards show a *total* per category, but
-there's no way to see the actual list of expenses that make up that total
-without mentally cross-referencing dates and amounts yourself.
+### 3. Sort by date or amount ✅
 
-**What it would look like:** a row of small category filter chips (or a
-dropdown) above the history list — click "Wants" and the list shows only
-Wants expenses; click "All" to reset.
+A dropdown next to the search box: Newest first (default), Oldest first,
+Amount high→low, Amount low→high. A from/to date-range picker was scoped
+out for now — sorting covers the common cases with far less UI, and a range
+picker can be added later if it turns out to be missed.
 
-### 3. Filter and sort by date or amount
-
-**The problem today:** the list is always newest-first with no other option
-— you can't pull up "just last week" or see your biggest expenses first.
-
-**What it would look like:** a simple date range (from/to) and a sort
-control (Newest, Oldest, Highest amount).
-
-All three of these can be combined (e.g. search "coffee" + category "Wants" +
-last 30 days) since they just narrow down the same list step by step.
+All of these combine (e.g. search "coffee" + category "Wants" + sorted by
+amount) since they just narrow down the same list step by step.
 
 ---
 
@@ -133,25 +129,99 @@ last 30 days) since they just narrow down the same list step by step.
 
 Currently every transaction just piles up forever under one budget — there's
 no concept of "this month" vs "last month." This is the biggest structural
-change in this plan, so it's sketched at a higher level for now — worth
-detailing further once Phase 1/2 are settled.
+change in this plan. Design is now settled after discussion — detailed below.
 
-- [ ] Tag transactions with the month they belong to.
-- [ ] Monthly reset: start a fresh spending period without losing history.
-- [ ] A simple way to browse a past month read-only.
+### 1. Real month boundaries + a month browser
 
-**Open question for you:** when a new month starts, should unspent category
-amounts roll over (carry forward), or does every month start clean at its
-allocated amount? This changes how the data is stored, so it's worth
-deciding before this phase starts.
+**The problem today:** transactions just accumulate forever with no sense of
+"this month" vs "last month."
+
+**What it looks like:** Overview and History are scoped to the current
+period by default, with prev/next navigation to browse any past period,
+read-only.
+No artificial "last 2/3/6 months" cutoff — since everything lives in
+`localStorage` with no server involved, storage isn't a real constraint, so
+history goes back as far as you have data rather than an arbitrary window.
+
+### 2. Monthly reset — anchored to when you actually started
+
+**Revised from the earlier calendar-1st plan, per your feedback:** a fixed
+"resets on the 1st" doesn't fit someone who starts using the app on, say,
+the 14th — they'd get a 17-day-long first "month," which is confusing.
+Instead, the reset day is set automatically from the day-of-month you
+started (first time you set up a budget) — start on the 14th, and every
+month resets on the 14th from then on, no setup step required.
+
+Editable later from the new Settings tab (below) if you want to move it to
+match a payday or bill due date.
+
+### 2a. New: a Settings tab
+
+A third tab alongside Overview and History. Visual design is for later —
+this just captures the plan. The custom reset-day setting above needs
+somewhere to live, and you mentioned wanting a home for "other stuff we
+haven't thought about yet." Some candidates worth considering, beyond the
+reset day:
+
+- **Currency.** Money is currently hard-coded to USD formatting
+  (`utils/format.js`) — a real limitation if this is ever used outside the
+  US.
+- **Export / import a backup.** Already on the Phase 5 list as a standalone
+  item — natural to live here instead once Settings exists.
+- **Light / dark theme.** Not built at all today; a common settings item if
+  you want it eventually.
+- **Clear all data.** A deliberate, hard-to-hit-by-accident reset — useful
+  for starting over, distinct from the per-category "delete" safeguards
+  already built in Phase 1.
+- **Manage savings goals**, once the named-goals feature from Phase 4 exists
+  — renaming or removing a goal would naturally live here.
+
+None of this needs deciding now — just flagging the shape of it so it's not
+lost, same as the savings-goals idea earlier.
+
+### 3. Leftover money — a per-category decision, not an automatic policy
+
+**The idea (yours):** instead of one fixed rule applied silently every
+month, the app asks. When it notices a new period has started since you
+last opened it, it shows a card on Overview — once for *each* category
+that ended last month with money left over (e.g. "Wants: $30 left last
+month," "Needs: $60 left last month," shown separately, not lumped
+together) — with three choices per category:
+
+- **Carry forward** — adds the leftover to that category's allocation this
+  month.
+- **Send to savings** — adds the leftover to the Savings category's
+  allocation this month instead.
+- **Start fresh** — no carryover; the leftover stays visible in last
+  month's read-only history but doesn't affect this month.
+
+Not a blocking popup — a dismissible card, so you're never forced to decide
+before using the app.
+
+**Implementation note:** "send to savings" needs to increase Savings'
+*allocation* for the new month, not create a transaction — transactions
+currently only represent spending, and modeling a transfer would complicate
+that. For the Savings category's own leftover, "carry forward" and "send to
+savings" end up doing the same thing, which is fine — no special-casing
+needed, just harmless redundancy in that one case.
 
 ## Phase 4 — Insights
 
 - [ ] Spending breakdown chart (by category) — reuse the existing color
       palette (`utils/palette.js`) so it visually matches the category cards.
 - [ ] Spending-over-time view, once Phase 3 gives us real month boundaries.
-- [ ] Savings goals: a separate tracked goal (target amount + progress),
-      distinct from the Savings *category* that already exists.
+- [ ] **Named savings goals** (explicitly requested — don't drop this):
+      right now "Savings" is one lump category, so if you're saving for a
+      new phone *and* an emergency fund at the same time, the only way to
+      tell them apart is by reading each expense's description (which is
+      literally what's happening today — "Emergency Save," "New phone" as
+      separate line items under one Savings total, with no rollup per goal).
+      The idea is to let a goal have its own name and target amount (e.g.
+      "New phone — $60 of $400 saved") and see progress per goal, not just
+      one combined Savings number. Bigger question to answer before
+      building: is a goal a special kind of category, or a tag that sits on
+      top of the existing Savings category? That decision shapes whether
+      this is a small addition or a data-model change.
 
 ## Phase 5 — Polish & housekeeping
 
@@ -170,5 +240,5 @@ deciding before this phase starts.
 
 ## Suggested order
 
-Phase 1 → Phase 2 → decide the Phase 3 rollover question → Phase 3 → Phase 4.
+Phase 1 → Phase 2 → Phase 3 → Phase 4.
 Phase 5 items are independent and can slot in whenever.
