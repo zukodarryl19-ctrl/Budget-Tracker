@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_BUDGET, DEFAULT_TRANSACTIONS } from '../utils/defaults';
 import { makeId, todayISO } from '../utils/format';
+import { periodStartForDate, periodBounds, shiftPeriod } from '../utils/periods';
 
 const BUDGET_KEY = 'budget-tracker:budget';
 const TRANSACTIONS_KEY = 'budget-tracker:transactions';
+const PERIOD_ALLOCATIONS_KEY = 'budget-tracker:period-allocations';
+const LEFTOVER_DECISIONS_KEY = 'budget-tracker:leftover-decisions';
 
 function loadFromStorage(key, fallback) {
   try {
@@ -14,15 +17,48 @@ function loadFromStorage(key, fallback) {
   }
 }
 
+// A budget saved before Phase 3 (or a fresh install) has no reset anchor
+// yet — set it once, from today, the first time it's loaded. `startDate`
+// never changes after that; it just marks when real period tracking began,
+// so leftover prompts never fire for a period that predates it.
+function withResetAnchor(budget) {
+  if (budget.startDate && budget.resetDay) return budget;
+  const today = todayISO();
+  return {
+    ...budget,
+    startDate: budget.startDate ?? today,
+    resetDay: budget.resetDay ?? Number(today.slice(8, 10)),
+  };
+}
+
 // All the budget math lives here as small, testable functions, not
 // scattered through components. "Remaining" and "spent" are always
 // derived from the transaction list — never stored as their own field —
 // so they can never drift out of sync with reality.
 export function useBudget() {
-  const [budget, setBudget] = useState(() => loadFromStorage(BUDGET_KEY, DEFAULT_BUDGET));
+  const [budget, setBudget] = useState(() =>
+    withResetAnchor(loadFromStorage(BUDGET_KEY, DEFAULT_BUDGET))
+  );
   const [transactions, setTransactions] = useState(() =>
     loadFromStorage(TRANSACTIONS_KEY, DEFAULT_TRANSACTIONS)
   );
+  const [periodAllocations, setPeriodAllocations] = useState(() =>
+    loadFromStorage(PERIOD_ALLOCATIONS_KEY, {})
+  );
+  const [leftoverDecisions, setLeftoverDecisions] = useState(() =>
+    loadFromStorage(LEFTOVER_DECISIONS_KEY, {})
+  );
+
+  const currentPeriodStart = periodStartForDate(todayISO(), budget.resetDay);
+
+  // Tracked as a step count from the current period, not an absolute date —
+  // an absolute date would go stale the moment the reset day changes, since
+  // it might no longer fall on a real period boundary under the new grid.
+  const [viewedOffset, setViewedOffset] = useState(0);
+  let viewedPeriodStart = currentPeriodStart;
+  for (let i = 0; i < Math.abs(viewedOffset); i++) {
+    viewedPeriodStart = shiftPeriod(viewedPeriodStart, budget.resetDay, viewedOffset < 0 ? -1 : 1);
+  }
 
   useEffect(() => {
     localStorage.setItem(BUDGET_KEY, JSON.stringify(budget));
@@ -32,15 +68,130 @@ export function useBudget() {
     localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(transactions));
   }, [transactions]);
 
+  useEffect(() => {
+    localStorage.setItem(PERIOD_ALLOCATIONS_KEY, JSON.stringify(periodAllocations));
+  }, [periodAllocations]);
+
+  useEffect(() => {
+    localStorage.setItem(LEFTOVER_DECISIONS_KEY, JSON.stringify(leftoverDecisions));
+  }, [leftoverDecisions]);
+
+  const isCurrentPeriod = viewedOffset === 0;
+  const viewedBounds = periodBounds(viewedPeriodStart, budget.resetDay);
+  const periodTransactions = transactions.filter(
+    (t) => t.date >= viewedBounds.start && t.date < viewedBounds.end
+  );
+
+  function effectiveAllocated(categoryId, periodStart) {
+    const category = budget.categories.find((c) => c.id === categoryId);
+    const override = periodAllocations[periodStart]?.[categoryId];
+    return override ?? category?.allocated ?? 0;
+  }
+
+  const periodCategories = budget.categories.map((c) => ({
+    ...c,
+    allocated: effectiveAllocated(c.id, viewedPeriodStart),
+  }));
+
   const spentInCategory = (categoryId) =>
-    transactions
+    periodTransactions
       .filter((t) => t.categoryId === categoryId)
       .reduce((sum, t) => sum + t.amount, 0);
 
   const remainingInCategory = (category) => category.allocated - spentInCategory(category.id);
 
-  const totalSpent = transactions.reduce((sum, t) => sum + t.amount, 0);
+  const totalSpent = periodTransactions.reduce((sum, t) => sum + t.amount, 0);
+  const periodTotal = periodCategories.reduce((sum, c) => sum + Number(c.allocated || 0), 0);
   const totalAllocated = budget.categories.reduce((sum, c) => sum + Number(c.allocated || 0), 0);
+
+  function goToPreviousPeriod() {
+    setViewedOffset((prev) => prev - 1);
+  }
+
+  function goToNextPeriod() {
+    setViewedOffset((prev) => Math.min(0, prev + 1));
+  }
+
+  function goToCurrentPeriod() {
+    setViewedOffset(0);
+  }
+
+  // History isn't period-scoped like Overview — it's a flat transaction
+  // list, so instead of stepping one period at a time it offers range
+  // presets relative to *today's* current period (not `viewedPeriodStart`,
+  // which only Overview's prev/next touches).
+  const [historyRange, setHistoryRange] = useState('current');
+  const currentBounds = periodBounds(currentPeriodStart, budget.resetDay);
+  const HISTORY_RANGE_PERIODS = { current: 1, last3: 3, last6: 6 };
+
+  const historyTransactions =
+    historyRange === 'all'
+      ? transactions
+      : transactions.filter((t) => {
+          let start = currentPeriodStart;
+          const periodsBack = HISTORY_RANGE_PERIODS[historyRange] ?? 1;
+          for (let i = 1; i < periodsBack; i++) {
+            start = shiftPeriod(start, budget.resetDay, -1);
+          }
+          return t.date >= start && t.date < currentBounds.end;
+        });
+
+  // Leftover from the period immediately before the current one — only
+  // once that period actually happened under real tracking (on/after
+  // `startDate`), and only for categories no decision has been made for
+  // yet, so a resolved category never gets re-prompted.
+  const previousPeriodStart = shiftPeriod(currentPeriodStart, budget.resetDay, -1);
+  const previousBounds = periodBounds(previousPeriodStart, budget.resetDay);
+  const previousTransactions = transactions.filter(
+    (t) => t.date >= previousBounds.start && t.date < previousBounds.end
+  );
+
+  const pendingLeftovers =
+    previousPeriodStart >= budget.startDate
+      ? budget.categories
+          .map((category) => {
+            const allocated = effectiveAllocated(category.id, previousPeriodStart);
+            const spent = previousTransactions
+              .filter((t) => t.categoryId === category.id)
+              .reduce((sum, t) => sum + t.amount, 0);
+            return { category, leftover: allocated - spent };
+          })
+          .filter(
+            ({ category, leftover }) =>
+              leftover > 0 && !leftoverDecisions[previousPeriodStart]?.[category.id]
+          )
+      : [];
+
+  function resolveLeftover(categoryId, choice) {
+    const { leftover } = pendingLeftovers.find((p) => p.category.id === categoryId) ?? {};
+    if (leftover == null) return;
+
+    if (choice === 'carry') {
+      setPeriodAllocations((prev) => ({
+        ...prev,
+        [currentPeriodStart]: {
+          ...prev[currentPeriodStart],
+          [categoryId]: effectiveAllocated(categoryId, currentPeriodStart) + leftover,
+        },
+      }));
+    } else if (choice === 'savings') {
+      const savings = budget.categories.find((c) => c.name.toLowerCase() === 'savings');
+      if (savings) {
+        setPeriodAllocations((prev) => ({
+          ...prev,
+          [currentPeriodStart]: {
+            ...prev[currentPeriodStart],
+            [savings.id]: effectiveAllocated(savings.id, currentPeriodStart) + leftover,
+          },
+        }));
+      }
+    }
+
+    setLeftoverDecisions((prev) => ({
+      ...prev,
+      [previousPeriodStart]: { ...prev[previousPeriodStart], [categoryId]: choice },
+    }));
+  }
 
   function addExpense({ description, amount, categoryId }) {
     const transaction = {
@@ -90,10 +241,18 @@ export function useBudget() {
     setTransactions((prev) => prev.filter((t) => t.categoryId !== categoryId));
   }
 
+  function updateResetDay(day) {
+    const clamped = Math.min(31, Math.max(1, Number(day) || 1));
+    setBudget((prev) => ({ ...prev, resetDay: clamped }));
+  }
+
   return {
     budget,
     transactions,
+    periodTransactions,
+    periodCategories,
     totalSpent,
+    periodTotal,
     totalAllocated,
     spentInCategory,
     remainingInCategory,
@@ -104,5 +263,17 @@ export function useBudget() {
     updateCategory,
     addCategory,
     removeCategory,
+    updateResetDay,
+    viewedPeriodStart,
+    viewedBounds,
+    isCurrentPeriod,
+    goToPreviousPeriod,
+    goToNextPeriod,
+    goToCurrentPeriod,
+    pendingLeftovers,
+    resolveLeftover,
+    historyRange,
+    setHistoryRange,
+    historyTransactions,
   };
 }

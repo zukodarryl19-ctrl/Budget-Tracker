@@ -5,11 +5,15 @@ import BudgetSetup from './components/BudgetSetup';
 import CategoryList from './components/CategoryList';
 import ExpenseForm from './components/ExpenseForm';
 import TransactionHistory from './components/TransactionHistory';
+import PeriodNav from './components/PeriodNav';
+import LeftoverCard from './components/LeftoverCard';
+import Settings from './components/Settings';
 import './App.css';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'history', label: 'History' },
+  { id: 'settings', label: 'Settings' },
 ];
 
 export default function App() {
@@ -19,7 +23,9 @@ export default function App() {
   const {
     budget,
     transactions,
+    periodCategories,
     totalSpent,
+    periodTotal,
     spentInCategory,
     remainingInCategory,
     addExpense,
@@ -29,6 +35,16 @@ export default function App() {
     updateCategory,
     addCategory,
     removeCategory,
+    updateResetDay,
+    isCurrentPeriod,
+    goToPreviousPeriod,
+    goToNextPeriod,
+    goToCurrentPeriod,
+    pendingLeftovers,
+    resolveLeftover,
+    historyRange,
+    setHistoryRange,
+    historyTransactions,
   } = useBudget();
 
   useEffect(() => {
@@ -56,14 +72,26 @@ export default function App() {
 
       {activeTab === 'overview' && (
         <>
+          <PeriodNav
+            isCurrentPeriod={isCurrentPeriod}
+            onPrevious={goToPreviousPeriod}
+            onNext={goToNextPeriod}
+            onToday={goToCurrentPeriod}
+          />
+
+          {isCurrentPeriod && (
+            <LeftoverCard pendingLeftovers={pendingLeftovers} onResolve={resolveLeftover} />
+          )}
+
           <BudgetHeader
-            budget={budget}
+            budget={{ ...budget, total: periodTotal }}
             totalSpent={totalSpent}
             isEditing={isEditing}
             onEditClick={() => setIsEditing((prev) => !prev)}
+            editDisabled={!isCurrentPeriod}
           />
 
-          {isEditing && (
+          {isEditing && isCurrentPeriod && (
             <BudgetSetup
               budget={budget}
               transactions={transactions}
@@ -75,26 +103,34 @@ export default function App() {
           )}
 
           <CategoryList
-            categories={budget.categories}
+            categories={periodCategories}
             spentInCategory={spentInCategory}
             remainingInCategory={remainingInCategory}
             activeCategoryId={categoryFilter}
             onSelectCategory={handleSelectCategory}
           />
 
-          <ExpenseForm categories={budget.categories} onAddExpense={addExpense} />
+          {isCurrentPeriod && (
+            <ExpenseForm categories={budget.categories} onAddExpense={addExpense} />
+          )}
         </>
       )}
 
       {activeTab === 'history' && (
         <TransactionHistory
-          transactions={transactions}
+          transactions={historyTransactions}
           categories={budget.categories}
           onDelete={deleteExpense}
           onUpdate={updateExpense}
           categoryFilter={categoryFilter}
           onCategoryFilterChange={setCategoryFilter}
+          historyRange={historyRange}
+          onHistoryRangeChange={setHistoryRange}
         />
+      )}
+
+      {activeTab === 'settings' && (
+        <Settings resetDay={budget.resetDay} onResetDayChange={updateResetDay} />
       )}
     </main>
   );

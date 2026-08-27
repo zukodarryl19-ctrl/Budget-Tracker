@@ -66,7 +66,7 @@ export default function BudgetRing({ total, spent }) {
         <span className={`budget-ring__total ${isOver ? 'is-over' : ''}`}>
           {formatMoney(safeTotal - spent)}
         </span>
-        <span className="budget-ring__label">{isOver ? 'over budget' : 'left this month'}</span>
+        <span className="budget-ring__label">{isOver ? 'over budget' : 'left this period'}</span>
       </div>
     </div>
   );

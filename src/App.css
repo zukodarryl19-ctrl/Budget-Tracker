@@ -43,6 +43,74 @@
   color: var(--color-panel);
 }
 
+/* ---------- period nav ---------- */
+
+.period-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.period-nav__today {
+  margin-left: 0.375rem;
+}
+
+.icon-btn:disabled {
+  color: var(--color-border-strong);
+  cursor: default;
+}
+
+/* ---------- leftover card ---------- */
+
+.leftover-card {
+  background: var(--color-sage-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.leftover-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+
+.leftover-card__row + .leftover-card__row {
+  border-top: 1px solid var(--color-border);
+}
+
+.leftover-card__row--header {
+  padding-top: 0;
+}
+
+.leftover-card__row--header .eyebrow {
+  margin-bottom: 0;
+}
+
+.leftover-card__amount {
+  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+}
+
+.leftover-card__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+/* ---------- settings ---------- */
+
+.settings__hint {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  margin: 0.5rem 0 0;
+}
+
 /* ---------- header ---------- */
 
 .budget-header__row {
@@ -335,16 +403,27 @@
   margin: 0.5rem 0 0.625rem;
 }
 
+.input.history__range {
+  margin-bottom: 0.625rem;
+  width: auto;
+}
+
 .history__filters {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.375rem;
   margin-bottom: 0.875rem;
 }
 
-.history__sort {
-  margin-left: auto;
+.history__filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  flex: 1;
+}
+
+.input.history__sort {
+  flex-shrink: 0;
   width: auto;
 }
 

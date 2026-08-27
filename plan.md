@@ -1,11 +1,15 @@
 # Budget Tracker — Plan
 
-A phased roadmap for the app. Phases 1 and 2 are done and merged; Phase 3 is
-fully designed but not yet built; Phases 4 and 5 are lighter sketches for
-later.
+A phased roadmap for the app. Phases 1–3 are done and merged; Phases 4 and 5
+are lighter sketches for later.
 
 ## Recently shipped (context, not part of the plan)
 
+- Real months (Phase 3, below): period boundaries anchored to the day you
+  first set up your budget, a prev/next period browser (read-only for past
+  periods) on Overview and History, a Settings tab holding the editable
+  reset day, and a per-category leftover-money decision card (carry
+  forward / send to savings / start fresh) when a new period starts.
 - Circular budget ring in the header: 10 fixed-size arc segments, each worth
   1/10th of the total budget. Spent segments turn neutral gray in place
   (they don't shrink or disappear); remaining segments shift green → red
@@ -125,25 +129,30 @@ amount) since they just narrow down the same list step by step.
 
 ---
 
-## Phase 3 — Real months
+## Phase 3 — Real months ✅ done
 
 Currently every transaction just piles up forever under one budget — there's
 no concept of "this month" vs "last month." This is the biggest structural
-change in this plan. Design is now settled after discussion — detailed below.
+change in this plan.
 
-### 1. Real month boundaries + a month browser
+### 1. Real month boundaries + a month browser ✅
 
 **The problem today:** transactions just accumulate forever with no sense of
 "this month" vs "last month."
 
-**What it looks like:** Overview and History are scoped to the current
-period by default, with prev/next navigation to browse any past period,
-read-only.
-No artificial "last 2/3/6 months" cutoff — since everything lives in
-`localStorage` with no server involved, storage isn't a real constraint, so
+**What it looks like:** Overview is scoped to the current period by
+default, with prev/next navigation (no visible date — the reset day is
+already set in Settings, so a raw date range would just be clutter) to
+browse any past period, read-only. History works differently, per
+feedback: it's a flat transaction list, not budget math, so instead of
+single-period stepping it has a range picker — this period / last 3 / last
+6 / all time — and edits/deletes stay available regardless of range,
+same as before Phase 3.
+No artificial cutoff on how far back history goes — since everything lives
+in `localStorage` with no server involved, storage isn't a real constraint, so
 history goes back as far as you have data rather than an arbitrary window.
 
-### 2. Monthly reset — anchored to when you actually started
+### 2. Monthly reset — anchored to when you actually started ✅
 
 **Revised from the earlier calendar-1st plan, per your feedback:** a fixed
 "resets on the 1st" doesn't fit someone who starts using the app on, say,
@@ -155,13 +164,11 @@ month resets on the 14th from then on, no setup step required.
 Editable later from the new Settings tab (below) if you want to move it to
 match a payday or bill due date.
 
-### 2a. New: a Settings tab
+### 2a. New: a Settings tab ✅ (reset day only — rest deferred)
 
-A third tab alongside Overview and History. Visual design is for later —
-this just captures the plan. The custom reset-day setting above needs
-somewhere to live, and you mentioned wanting a home for "other stuff we
-haven't thought about yet." Some candidates worth considering, beyond the
-reset day:
+A third tab alongside Overview and History. The reset-day setting above now
+lives here, editable any time. Other candidates below are still just
+sketched, not built:
 
 - **Currency.** Money is currently hard-coded to USD formatting
   (`utils/format.js`) — a real limitation if this is ever used outside the
@@ -179,7 +186,7 @@ reset day:
 None of this needs deciding now — just flagging the shape of it so it's not
 lost, same as the savings-goals idea earlier.
 
-### 3. Leftover money — a per-category decision, not an automatic policy
+### 3. Leftover money — a per-category decision, not an automatic policy ✅
 
 **The idea (yours):** instead of one fixed rule applied silently every
 month, the app asks. When it notices a new period has started since you

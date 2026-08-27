@@ -11,6 +11,13 @@ const SORT_OPTIONS = [
   { value: 'amount-asc', label: 'Amount: low to high' },
 ];
 
+const RANGE_OPTIONS = [
+  { value: 'current', label: 'This period' },
+  { value: 'last3', label: 'Last 3 periods' },
+  { value: 'last6', label: 'Last 6 periods' },
+  { value: 'all', label: 'All time' },
+];
+
 function sortTransactions(transactions, sortBy) {
   const sorted = [...transactions];
   switch (sortBy) {
@@ -32,6 +39,8 @@ export default function TransactionHistory({
   onUpdate,
   categoryFilter,
   onCategoryFilterChange,
+  historyRange,
+  onHistoryRangeChange,
 }) {
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState({ description: '', amount: '', categoryId: '' });
@@ -50,7 +59,7 @@ export default function TransactionHistory({
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [search, sortBy, categoryFilter]);
+  }, [search, sortBy, categoryFilter, historyRange]);
 
   function startEdit(t) {
     setEditingId(t.id);
@@ -85,22 +94,37 @@ export default function TransactionHistory({
         aria-label="Search expenses"
       />
 
-      <div className="history__filters">
-        <button
-          className={`history__filter-chip ${!categoryFilter ? 'is-active' : ''}`}
-          onClick={() => onCategoryFilterChange(null)}
-        >
-          All
-        </button>
-        {categories.map((c) => (
-          <button
-            key={c.id}
-            className={`history__filter-chip ${categoryFilter === c.id ? 'is-active' : ''}`}
-            onClick={() => onCategoryFilterChange(c.id)}
-          >
-            {c.name}
-          </button>
+      <select
+        className="input history__range"
+        value={historyRange}
+        onChange={(e) => onHistoryRangeChange(e.target.value)}
+        aria-label="Time range"
+      >
+        {RANGE_OPTIONS.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
         ))}
+      </select>
+
+      <div className="history__filters">
+        <div className="history__filter-chips">
+          <button
+            className={`history__filter-chip ${!categoryFilter ? 'is-active' : ''}`}
+            onClick={() => onCategoryFilterChange(null)}
+          >
+            All
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              className={`history__filter-chip ${categoryFilter === c.id ? 'is-active' : ''}`}
+              onClick={() => onCategoryFilterChange(c.id)}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
 
         <select
           className="input history__sort"
