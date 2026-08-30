@@ -21,8 +21,8 @@ The app is two tabs:
 - Browser `localStorage` for persistence — no backend, nothing leaves your
   device
 
-A companion React Native / Expo app lives alongside this one at
-`../budget-tracker-mobile`, sharing the same budgeting logic (adapted for
+A companion React Native / Expo app lives alongside this one in
+[`mobile/`](mobile/), sharing the same budgeting logic (adapted for
 `AsyncStorage`) with screens rebuilt natively.
 
 ## Why it's built this way
