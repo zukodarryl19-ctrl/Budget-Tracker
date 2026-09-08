@@ -28,7 +28,7 @@ function arcPath(startAngle, endAngle) {
 // stays put at full size — it just loses its color, like an emptied slot on
 // the track — while the remaining segments' color shifts along a
 // green-to-red gradient based on how much budget is left overall.
-export default function BudgetRing({ total, spent }) {
+export default function BudgetRing({ total, spent, currency }) {
   const safeTotal = total > 0 ? total : 0;
   const segmentValue = safeTotal / SEGMENTS;
   const isOver = safeTotal > 0 && spent > safeTotal;
@@ -64,7 +64,7 @@ export default function BudgetRing({ total, spent }) {
 
       <div className="budget-ring__center">
         <span className={`budget-ring__total ${isOver ? 'is-over' : ''}`}>
-          {formatMoney(safeTotal - spent)}
+          {formatMoney(safeTotal - spent, currency)}
         </span>
         <span className="budget-ring__label">{isOver ? 'over budget' : 'left this period'}</span>
       </div>

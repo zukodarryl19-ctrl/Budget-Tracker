@@ -41,6 +41,7 @@ export default function TransactionHistory({
   onCategoryFilterChange,
   historyRange,
   onHistoryRangeChange,
+  currency,
 }) {
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState({ description: '', amount: '', categoryId: '' });
@@ -196,7 +197,7 @@ export default function TransactionHistory({
                   </p>
                 </div>
                 <div className="history__actions">
-                  <span className="history__amount">{formatMoney(t.amount)}</span>
+                  <span className="history__amount">{formatMoney(t.amount, currency)}</span>
                   <button
                     className="icon-btn"
                     onClick={() => startEdit(t)}

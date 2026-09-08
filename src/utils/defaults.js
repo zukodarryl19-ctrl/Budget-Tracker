@@ -2,6 +2,8 @@
 // it's just the initial shape of the data described in the README.
 export const DEFAULT_BUDGET = {
   total: 1000,
+  currency: 'USD',
+  theme: 'none',
   categories: [
     { id: 'needs', name: 'Needs', allocated: 600 },
     { id: 'wants', name: 'Wants', allocated: 200 },

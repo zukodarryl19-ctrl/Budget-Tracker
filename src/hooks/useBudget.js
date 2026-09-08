@@ -20,15 +20,35 @@ function loadFromStorage(key, fallback) {
 // A budget saved before Phase 3 (or a fresh install) has no reset anchor
 // yet — set it once, from today, the first time it's loaded. `startDate`
 // never changes after that; it just marks when real period tracking began,
-// so leftover prompts never fire for a period that predates it.
-function withResetAnchor(budget) {
-  if (budget.startDate && budget.resetDay) return budget;
+// so leftover prompts never fire for a period that predates it. A budget
+// saved before currency selection existed is missing `currency` the same
+// way — default it to USD, the behavior it always had before.
+function withDefaults(budget) {
+  if (budget.startDate && budget.resetDay && budget.currency && budget.theme) return budget;
   const today = todayISO();
   return {
     ...budget,
     startDate: budget.startDate ?? today,
     resetDay: budget.resetDay ?? Number(today.slice(8, 10)),
+    currency: budget.currency ?? 'USD',
+    theme: budget.theme ?? 'none',
   };
+}
+
+// Changing the reset day shouldn't retroactively reshuffle the period
+// that's already in progress — a transaction logged three days ago under
+// the old boundary shouldn't suddenly fall outside "this period" the
+// moment you save a new reset day. So a change is queued as
+// `nextResetDay`/`nextResetDayEffective` (the old period's real end date)
+// instead of overwriting `resetDay` immediately; the current period keeps
+// running under the old day until it naturally ends, then the new one
+// takes over. This resolves any change whose effective date has arrived.
+function resolvePendingReset(budget) {
+  if (budget.nextResetDayEffective && todayISO() >= budget.nextResetDayEffective) {
+    const { nextResetDay, nextResetDayEffective, ...rest } = budget;
+    return { ...rest, resetDay: nextResetDay };
+  }
+  return budget;
 }
 
 // All the budget math lives here as small, testable functions, not
@@ -37,7 +57,7 @@ function withResetAnchor(budget) {
 // so they can never drift out of sync with reality.
 export function useBudget() {
   const [budget, setBudget] = useState(() =>
-    withResetAnchor(loadFromStorage(BUDGET_KEY, DEFAULT_BUDGET))
+    resolvePendingReset(withDefaults(loadFromStorage(BUDGET_KEY, DEFAULT_BUDGET)))
   );
   const [transactions, setTransactions] = useState(() =>
     loadFromStorage(TRANSACTIONS_KEY, DEFAULT_TRANSACTIONS)
@@ -62,6 +82,14 @@ export function useBudget() {
 
   useEffect(() => {
     localStorage.setItem(BUDGET_KEY, JSON.stringify(budget));
+  }, [budget]);
+
+  // Catches a pending reset-day change whose effective date arrives while
+  // the app is left open across it (the common case — reopening the app
+  // the next day — is already handled by resolvePendingReset at load).
+  useEffect(() => {
+    const resolved = resolvePendingReset(budget);
+    if (resolved !== budget) setBudget(resolved);
   }, [budget]);
 
   useEffect(() => {
@@ -243,7 +271,42 @@ export function useBudget() {
 
   function updateResetDay(day) {
     const clamped = Math.min(31, Math.max(1, Number(day) || 1));
-    setBudget((prev) => ({ ...prev, resetDay: clamped }));
+    setBudget((prev) => {
+      const resolved = resolvePendingReset(prev);
+      if (clamped === resolved.resetDay) {
+        const { nextResetDay, nextResetDayEffective, ...rest } = resolved;
+        return resolved.nextResetDayEffective ? rest : resolved;
+      }
+      // The switch lands on the next real occurrence of the *new* day
+      // (e.g. choosing day 1 while today is the 8th switches on the 1st
+      // of next month), not on whatever date the old schedule happened
+      // to roll over — that's what makes "day 1" mean what it says.
+      const nextOccurrenceStart = periodStartForDate(todayISO(), clamped);
+      const effectiveDate = periodBounds(nextOccurrenceStart, clamped).end;
+      return { ...resolved, nextResetDay: clamped, nextResetDayEffective: effectiveDate };
+    });
+  }
+
+  // The "apply immediately" choice for a reset-day change — skips the
+  // deferral in updateResetDay entirely, accepting that this period's
+  // math recalculates right away (a short or long transitional period).
+  // That tradeoff is fine here because the user is explicitly choosing
+  // it, unlike updateResetDay's default where it happened as a silent
+  // side effect.
+  function applyResetDayNow(day) {
+    const clamped = Math.min(31, Math.max(1, Number(day) || 1));
+    setBudget((prev) => {
+      const { nextResetDay, nextResetDayEffective, ...rest } = prev;
+      return { ...rest, resetDay: clamped };
+    });
+  }
+
+  function updateCurrency(code) {
+    setBudget((prev) => ({ ...prev, currency: code }));
+  }
+
+  function updateTheme(themeId) {
+    setBudget((prev) => ({ ...prev, theme: themeId }));
   }
 
   return {
@@ -264,6 +327,11 @@ export function useBudget() {
     addCategory,
     removeCategory,
     updateResetDay,
+    applyResetDayNow,
+    pendingResetDay: budget.nextResetDay,
+    pendingResetDayEffective: budget.nextResetDayEffective,
+    updateCurrency,
+    updateTheme,
     viewedPeriodStart,
     viewedBounds,
     isCurrentPeriod,

@@ -15,7 +15,7 @@ export default function BudgetSetup({
       const total = related.reduce((sum, t) => sum + t.amount, 0);
       const plural = related.length === 1 ? '' : 's';
       const confirmed = window.confirm(
-        `${category.name} has ${related.length} expense${plural} totaling ${formatMoney(total)} — delete them too?`
+        `${category.name} has ${related.length} expense${plural} totaling ${formatMoney(total, budget.currency)} — delete them too?`
       );
       if (!confirmed) return;
     }

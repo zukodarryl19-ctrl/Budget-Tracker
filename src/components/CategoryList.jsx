@@ -6,6 +6,7 @@ export default function CategoryList({
   remainingInCategory,
   activeCategoryId,
   onSelectCategory,
+  currency,
 }) {
   return (
     <section className="category-list">
@@ -18,6 +19,7 @@ export default function CategoryList({
           colorIndex={index}
           isActive={category.id === activeCategoryId}
           onSelect={onSelectCategory}
+          currency={currency}
         />
       ))}
     </section>

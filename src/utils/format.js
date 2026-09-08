@@ -1,8 +1,8 @@
-export function formatMoney(amount) {
+export function formatMoney(amount, currency = 'USD') {
   const value = Number(amount) || 0;
   return value.toLocaleString('en-US', {
     style: 'currency',
-    currency: 'USD',
+    currency,
     minimumFractionDigits: value % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   });

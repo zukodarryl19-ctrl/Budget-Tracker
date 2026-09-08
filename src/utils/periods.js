@@ -73,6 +73,11 @@ const MONTH_LABELS = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
+export function formatDateLabel(dateStr) {
+  const { monthIndex, day } = parseISO(dateStr);
+  return `${MONTH_LABELS[monthIndex]} ${day}`;
+}
+
 // `endExclusive` is the next period's start — the label shows the last
 // day actually in this period, one day before that.
 export function formatPeriodLabel(startStr, endExclusiveStr) {

@@ -111,6 +111,65 @@
   margin: 0.5rem 0 0;
 }
 
+.settings__toggle {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  background: none;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.settings__toggle-value {
+  font-family: var(--font-mono);
+  color: var(--color-muted);
+}
+
+.settings__expanded {
+  margin-top: 0.625rem;
+}
+
+.settings__choice {
+  margin-top: 0.5rem;
+}
+
+.settings__section-label {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin: 1rem 0 0.375rem;
+}
+
+.settings__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.settings__swatch {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 8px;
+  border: 2px solid var(--color-border-strong);
+  background-color: var(--color-bg);
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.settings__swatch.is-active {
+  border-color: var(--color-slate);
+  box-shadow: 0 0 0 2px var(--color-slate-bg);
+}
+
 /* ---------- header ---------- */
 
 .budget-header__row {

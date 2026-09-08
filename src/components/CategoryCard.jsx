@@ -3,7 +3,7 @@ import { CATEGORY_PALETTE } from '../utils/palette';
 
 const NEAR_LIMIT_THRESHOLD = 90;
 
-export default function CategoryCard({ category, spent, remaining, colorIndex, isActive, onSelect }) {
+export default function CategoryCard({ category, spent, remaining, colorIndex, isActive, onSelect, currency }) {
   const percentSpent = category.allocated > 0 ? Math.min(100, (spent / category.allocated) * 100) : 0;
   const isOver = remaining < 0;
   const isNearLimit = !isOver && percentSpent >= NEAR_LIMIT_THRESHOLD;
@@ -29,7 +29,7 @@ export default function CategoryCard({ category, spent, remaining, colorIndex, i
           {isNearLimit && <span className="category-card__badge">Almost at limit</span>}
         </span>
         <span className="category-card__amounts">
-          {formatMoney(spent)} / {formatMoney(category.allocated)}
+          {formatMoney(spent, currency)} / {formatMoney(category.allocated, currency)}
         </span>
       </div>
 
@@ -39,8 +39,8 @@ export default function CategoryCard({ category, spent, remaining, colorIndex, i
 
       <div className={`category-card__remaining ${isOver ? 'is-over' : ''}`}>
         {isOver
-          ? `${formatMoney(remaining)} — over budget`
-          : `${formatMoney(remaining)} remaining`}
+          ? `${formatMoney(remaining, currency)} — over budget`
+          : `${formatMoney(remaining, currency)} remaining`}
       </div>
     </article>
   );

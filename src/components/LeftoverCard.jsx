@@ -7,7 +7,7 @@ const CHOICES = [
   { value: 'fresh', label: 'Start fresh' },
 ];
 
-export default function LeftoverCard({ pendingLeftovers, onResolve }) {
+export default function LeftoverCard({ pendingLeftovers, onResolve, currency }) {
   const [dismissed, setDismissed] = useState(false);
 
   if (dismissed || pendingLeftovers.length === 0) return null;
@@ -28,7 +28,7 @@ export default function LeftoverCard({ pendingLeftovers, onResolve }) {
       {pendingLeftovers.map(({ category, leftover }) => (
         <div className="leftover-card__row" key={category.id}>
           <span className="leftover-card__amount">
-            {category.name}: {formatMoney(leftover)} left last period
+            {category.name}: {formatMoney(leftover, currency)} left last period
           </span>
           <div className="leftover-card__choices">
             {CHOICES.map((choice) => (

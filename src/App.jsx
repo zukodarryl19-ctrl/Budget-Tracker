@@ -8,6 +8,7 @@ import TransactionHistory from './components/TransactionHistory';
 import PeriodNav from './components/PeriodNav';
 import LeftoverCard from './components/LeftoverCard';
 import Settings from './components/Settings';
+import { THEMES } from './utils/themes';
 import './App.css';
 
 const TABS = [
@@ -36,6 +37,11 @@ export default function App() {
     addCategory,
     removeCategory,
     updateResetDay,
+    applyResetDayNow,
+    pendingResetDay,
+    pendingResetDayEffective,
+    updateCurrency,
+    updateTheme,
     isCurrentPeriod,
     goToPreviousPeriod,
     goToNextPeriod,
@@ -50,6 +56,20 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [activeTab]);
+
+  // The background image lives outside React's tree (on <body>), since it's
+  // a page-wide decoration, not part of the app's own layout — a plain
+  // effect keeps that in sync with the chosen theme without needing a CSS
+  // variable threaded through every component.
+  useEffect(() => {
+    const theme = THEMES.find((t) => t.id === budget.theme);
+    document.body.style.backgroundImage = theme?.file ? `url(${theme.file})` : '';
+    document.body.style.backgroundColor = theme?.color ?? '';
+    document.body.style.backgroundSize = 'cover';
+    document.body.style.backgroundPosition = 'top center';
+    document.body.style.backgroundAttachment = 'fixed';
+    document.body.style.backgroundRepeat = 'no-repeat';
+  }, [budget.theme]);
 
   function handleSelectCategory(categoryId) {
     setCategoryFilter(categoryId);
@@ -80,7 +100,11 @@ export default function App() {
           />
 
           {isCurrentPeriod && (
-            <LeftoverCard pendingLeftovers={pendingLeftovers} onResolve={resolveLeftover} />
+            <LeftoverCard
+              pendingLeftovers={pendingLeftovers}
+              onResolve={resolveLeftover}
+              currency={budget.currency}
+            />
           )}
 
           <BudgetHeader
@@ -108,6 +132,7 @@ export default function App() {
             remainingInCategory={remainingInCategory}
             activeCategoryId={categoryFilter}
             onSelectCategory={handleSelectCategory}
+            currency={budget.currency}
           />
 
           {isCurrentPeriod && (
@@ -126,11 +151,22 @@ export default function App() {
           onCategoryFilterChange={setCategoryFilter}
           historyRange={historyRange}
           onHistoryRangeChange={setHistoryRange}
+          currency={budget.currency}
         />
       )}
 
       {activeTab === 'settings' && (
-        <Settings resetDay={budget.resetDay} onResetDayChange={updateResetDay} />
+        <Settings
+          resetDay={budget.resetDay}
+          onResetDayChange={updateResetDay}
+          onApplyResetDayNow={applyResetDayNow}
+          pendingResetDay={pendingResetDay}
+          pendingResetDayEffective={pendingResetDayEffective}
+          currency={budget.currency}
+          onCurrencyChange={updateCurrency}
+          theme={budget.theme}
+          onThemeChange={updateTheme}
+        />
       )}
     </main>
   );
